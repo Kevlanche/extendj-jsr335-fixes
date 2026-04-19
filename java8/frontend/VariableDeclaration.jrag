@@ -76,7 +76,12 @@ aspect Variables {
 
   inh TypeDecl InferredParameterDeclaration.enclosingLambdaType();
 
-  eq LambdaExpr.getChild().enclosingLambdaType() = anonymousDecl();
+  eq LambdaExpr.getChild().enclosingLambdaType() {
+    if (targetInterface() == null) {
+      return unknownType();
+    }
+    return anonymousDecl();
+  }
 
   syn TypeDecl InferredParameterDeclaration.type() = inferredType();
 }

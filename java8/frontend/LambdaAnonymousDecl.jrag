@@ -28,13 +28,25 @@
  */
 aspect LambdaToClass {
   /** Constructs an anonymous class instance expression based on this lambda. */
-  syn nta ClassInstanceExpr LambdaExpr.toClass() =
-      new ClassInstanceExpr(
-          targetInterface().createQualifiedAccess(),
+  syn nta ClassInstanceExpr LambdaExpr.toClass() {
+    InterfaceDecl iface = targetInterface();
+    if (iface == null) {
+      // No valid target interface (error case): return a dummy expression to avoid NPE.
+      return new ClassInstanceExpr(
+          unknownType().createQualifiedAccess(),
           new List<Expr>(),
-          new Opt<TypeDecl>(buildAnonymousDecl()));
+          new Opt<TypeDecl>());
+    }
+    return new ClassInstanceExpr(
+        iface.createQualifiedAccess(),
+        new List<Expr>(),
+        new Opt<TypeDecl>(buildAnonymousDecl()));
+  }
 
-  syn TypeDecl LambdaExpr.anonymousDecl() = toClass().getTypeDecl();
+  syn TypeDecl LambdaExpr.anonymousDecl() {
+    ClassInstanceExpr c = toClass();
+    return c.hasTypeDecl() ? c.getTypeDecl() : unknownType();
+  }
 
   /**
    * Build an anonymous class which will be converted to byte code. Since a
