@@ -981,13 +981,28 @@ aspect MethodSignature18 {
       if (decl.potentiallyApplicable(argList) && decl.accessibleFrom(hostType())) {
         if (decl.isGeneric()) {
           GenericConstructorDecl gc = decl.genericDecl();
-          decl = gc.lookupParConstructorDecl(
-              inferTypeArguments(
-                  gc.type(),
-                  gc.getParameterList(),
-                  argList,
-                  gc.getTypeParameterList(),
-                  gc.getExceptionList()));
+          ArrayList<TypeDecl> typeArguments = inferTypeArguments(
+              gc.type(),
+              gc.getParameterList(),
+              argList,
+              gc.getTypeParameterList(),
+              gc.getExceptionList());
+          if (!typeArguments.isEmpty() && gc.getNumTypeParameter() == typeArguments.size()) {
+            ParConstructorDecl parDecl = gc.lookupParConstructorDecl(typeArguments);
+            boolean withinBounds = true;
+            for (int i = 0; i < gc.getNumTypeParameter(); i++) {
+              if (!typeArguments.get(i).withinBounds(parDecl.getTypeParameter(i))) {
+                withinBounds = false;
+                break;
+              }
+            }
+            if (!withinBounds) {
+              continue;
+            }
+            decl = parDecl;
+          } else {
+            decl = gc.lookupParConstructorDecl(typeArguments);
+          }
         }
         potentiallyApplicable = potentiallyApplicable.add(decl);
       }
