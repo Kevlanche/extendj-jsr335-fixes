@@ -86,6 +86,10 @@ aspect LambdaExpr {
 
   syn lazy boolean LambdaExpr.isExplicit() = !isImplicit();
 
+  // JLS 8 §15.12.2.2. Implicitly typed lambda expressions
+  // are not pertinent to applicability and must be skipped.
+  eq LambdaExpr.isPertinentToTypeArgumentInference() = isExplicit();
+
   syn lazy boolean LambdaBody.congruentTo(FunctionDescriptor fd);
 
   // 15.27.3
