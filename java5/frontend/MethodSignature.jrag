@@ -688,6 +688,24 @@ aspect MethodSignature15 {
     return typeArguments;
   }
 
+  /**
+   * Same as ParConstructorAccess: explicit type arguments are used directly.
+   * Without this override, the default inferTypeArguments re-infers from the
+   * argument types, ignoring the explicit type argument list.
+   */
+  eq ParClassInstanceExpr.inferTypeArguments(
+      TypeDecl resultType,
+      List<ParameterDeclaration> params,
+      List<Expr> args,
+      List<TypeVariable> typeParams,
+      List<Access> thrownTypes) {
+    ArrayList<TypeDecl> typeArguments = new ArrayList<TypeDecl>();
+    for (Access typeArgument : getTypeArgumentList()) {
+      typeArguments.add(typeArgument.type());
+    }
+    return typeArguments;
+  }
+
   syn boolean ConstructorDecl.potentiallyApplicable(List<Expr> argList) {
     if (isVariableArity() && !(argList.getNumChild() >= arity()-1)) {
       return false;
