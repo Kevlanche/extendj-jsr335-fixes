@@ -49,6 +49,14 @@ aspect TypeHierarchyCheck {
   eq PackageAccess.isUnknown() = !hasPackage(packageName());
 
   /**
+   * True if an unknown type on this expression signals a prior error elsewhere.
+   * False for expressions (e.g. poly expressions) whose type is inherently
+   * derived from context: an unknown type there is a consequence of the
+   * enclosing call failing, not an independent earlier error.
+   */
+  syn boolean Expr.unknownTypeIsPriorError() = true;
+
+  /**
    * Test if this method call has an argument of Unknown type.
    *
    * <p>If an argument has Unknown type, then some error messages should
@@ -57,7 +65,7 @@ aspect TypeHierarchyCheck {
    */
   syn boolean MethodAccess.hasUnknownArg() {
     for (Expr arg : getArgList()) {
-      if (arg.type().isUnknown()) {
+      if (arg.unknownTypeIsPriorError() && arg.type().isUnknown()) {
         return true;
       }
     }
