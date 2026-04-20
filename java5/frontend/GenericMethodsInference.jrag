@@ -226,7 +226,10 @@ aspect GenericMethodsInference {
     public void resolveSupertypeConstraints() {
       for (TypeVariable T : typeVariables) {
         ConstraintSet set = constraintsMap.get(T);
-        if (set.typeArgument == null && !set.lower.isEmpty()) {
+        // Also treat typeArgument == T (self-referential T=T resolution) as unresolved,
+        // so that actual lower bounds (e.g., from exception-based inference) can take effect.
+        boolean effectivelyUnresolved = set.typeArgument == null || set.typeArgument == T;
+        if (effectivelyUnresolved && !set.lower.isEmpty()) {
           if (set.lower.size() == 1) {
             set.typeArgument = set.lower.iterator().next();
           } else {
