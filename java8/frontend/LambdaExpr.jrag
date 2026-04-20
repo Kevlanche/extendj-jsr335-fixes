@@ -171,4 +171,67 @@ aspect ExceptionHandling {
     }
     return false;
   }
+
+  /**
+   * Returns the checked exception types that this lambda body can throw,
+   * used for exception-based type argument inference (JLS 8 §18.2.1).
+   *
+   * <p>Currently only handles ExprLambdaBody with a direct MethodAccess.
+   */
+  syn lazy Collection<TypeDecl> LambdaExpr.bodyCheckedExceptions() {
+    Collection<TypeDecl> result = new ArrayList<>();
+    LambdaBody body = getLambdaBody();
+    if (body instanceof ExprLambdaBody) {
+      Expr expr = ((ExprLambdaBody) body).getExpr();
+      if (expr instanceof MethodAccess) {
+        for (TypeDecl e : ((MethodAccess) expr).exceptionCollection()) {
+          if (e.isCheckedException()) {
+            result.add(e);
+          }
+        }
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Adds exception-based type constraints for lambda arguments per JLS 8 §18.2.1:
+   * if a type variable appears in the functional interface's throws clause,
+   * constrain it from below by each checked exception thrown by the lambda body.
+   */
+  @Override
+  protected void LambdaExpr.addExceptionConstraints(Constraints constraints,
+      TypeDecl paramType, List<TypeVariable> typeParams) {
+    if (!paramType.isFunctionalInterface()) {
+      return;
+    }
+    InterfaceDecl iDecl = (InterfaceDecl) paramType;
+    FunctionDescriptor fd = iDecl.functionDescriptor();
+    if (fd == null || !fd.method.hasValue()) {
+      return;
+    }
+    Collection<TypeDecl> bodyExceptions = bodyCheckedExceptions();
+    if (bodyExceptions.isEmpty()) {
+      return;
+    }
+    for (TypeDecl throwType : fd.throwsList) {
+      if (!(throwType instanceof TypeVariable)) {
+        continue;
+      }
+      TypeVariable tv = (TypeVariable) throwType;
+      boolean isInferred = false;
+      for (TypeVariable tp : typeParams) {
+        if (tp == tv) {
+          isInferred = true;
+          break;
+        }
+      }
+      if (!isInferred) {
+        continue;
+      }
+      for (TypeDecl exception : bodyExceptions) {
+        constraints.addSupertypeConstraint(tv, exception);
+      }
+    }
+  }
 }

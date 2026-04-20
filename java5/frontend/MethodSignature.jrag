@@ -574,6 +574,7 @@ aspect MethodSignature15 {
         F = F.componentType();
       }
       constraints.convertibleTo(A, F);
+      args.getChild(i).addExceptionConstraints(constraints, F, typeParams);
     }
 
     if (constraints.rawAccess) {
@@ -648,6 +649,14 @@ aspect MethodSignature15 {
       i += 1;
     }
     return typeArguments;
+  }
+
+  /**
+   * Hook for adding exception-based type constraints during type argument inference.
+   * Overridden in Java 8 frontend for lambda expressions.
+   */
+  protected void Expr.addExceptionConstraints(Constraints constraints, TypeDecl paramType,
+      List<TypeVariable> typeParams) {
   }
 
   /**
