@@ -583,6 +583,9 @@ aspect MethodSignature15 {
 
     constraints.resolveEqualityConstraints();
     constraints.resolveSupertypeConstraints();
+    // JLS 8 §18.4: resolve throws-only type variables to RuntimeException before
+    // the second phase can infer them from their declared bounds.
+    resolveThrowsOnlyTypeVariables(constraints, typeParams, thrownTypes);
 
     if (constraints.unresolvedTypeArguments()) {
       TypeDecl S = assignConvertedType();
@@ -657,6 +660,35 @@ aspect MethodSignature15 {
    */
   protected void Expr.addExceptionConstraints(Constraints constraints, TypeDecl paramType,
       List<TypeVariable> typeParams) {
+  }
+
+  /**
+   * Per JLS 8 §18.4: if a type variable is unresolved and appears only in the throws
+   * clause (not constrained by any argument), it should resolve to RuntimeException.
+   * This checks if v appears in thrownTypes.
+   */
+  protected boolean Expr.isThrowsOnlyTypeVariable(TypeVariable v, List<Access> thrownTypes) {
+    for (Access thrown : thrownTypes) {
+      if (thrown.type() == v) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Per JLS 8 §18.4: resolve unresolved type variables that appear only in the throws
+   * clause to RuntimeException, before the second-phase bounds loop can override them
+   * with the declared upper bound (e.g., Exception).
+   */
+  protected void Expr.resolveThrowsOnlyTypeVariables(Constraints constraints,
+      List<TypeVariable> typeParams, List<Access> thrownTypes) {
+    for (TypeVariable v : typeParams) {
+      Constraints.ConstraintSet set = constraints.constraintsMap.get(v);
+      if (set.typeArgument == null && isThrowsOnlyTypeVariable(v, thrownTypes)) {
+        set.typeArgument = lookupType("java.lang", "RuntimeException");
+      }
+    }
   }
 
   /**
