@@ -75,7 +75,8 @@ aspect TypeHierarchyCheck {
     if (isQualified() && decl().isAbstract() && qualifier().isSuperAccess()) {
       problems.add(error("may not access abstract methods in superclass"));
     }
-    if (decls().isEmpty() && !hasUnknownArg() && (!isQualified() || !qualifier().isUnknown())) {
+    if (decls().isEmpty() && (!hasUnknownArg() || lookupMethod(name()).isEmpty())
+        && (!isQualified() || !qualifier().isUnknown())) {
       StringBuilder sb = new StringBuilder();
       sb.append("no method named " + name());
       sb.append("(");
